@@ -1,0 +1,26 @@
+{% extends "staff/base.html" %}
+{% block title %}QR Meja {{ table.number }} · Cavein{% endblock %}
+{% block heading %}<h1>QR Meja {{ table.number }}</h1>{% endblock %}
+{% block content %}
+<section class="card qr-print-card">
+  {% if '127.0.0.1' in url or 'localhost' in url %}
+  <div class="notice notice-danger no-print">
+    QR ini berisi alamat <strong>localhost</strong>, jadi tidak bisa dibuka dari HP.
+    Buka halaman admin lewat <code>http://&lt;IP-komputer&gt;:5000</code> (atau set
+    <code>CAVEIN_BASE_URL</code>) lalu cetak ulang QR-nya.
+  </div>
+  {% endif %}
+  <div class="qr-sheet">
+    <p class="qr-brand">🍽️ Cavein</p>
+    <h2>Meja {{ table.number }}</h2>
+    <p class="muted">Pindai untuk melihat menu &amp; memesan</p>
+    <div class="qr-box">{{ svg|safe }}</div>
+    <p class="qr-url">{{ url }}</p>
+  </div>
+  <div class="action-row no-print">
+    <button class="btn btn-primary" type="button" onclick="window.print()">Cetak QR</button>
+    <a class="btn btn-ghost" href="{{ url }}">Buka sebagai pelanggan</a>
+    <a class="btn btn-ghost" href="{{ url_for('admin.tables') }}">Kembali</a>
+  </div>
+</section>
+{% endblock %}

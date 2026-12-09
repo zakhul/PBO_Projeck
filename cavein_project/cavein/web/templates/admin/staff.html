@@ -1,0 +1,49 @@
+{% extends "staff/base.html" %}
+{% block title %}Staf · Admin Cavein{% endblock %}
+{% block heading %}<h1>Kelola staf</h1><p class="muted">Akun dan role menentukan halaman staf mana yang bisa diakses.</p>{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<section class="card">
+  <h2>Tambah akun staf</h2>
+  <form method="post" action="{{ url_for('admin.add_staff') }}" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="field"><span>Nama</span><input type="text" name="name" required></label>
+    <label class="field"><span>Username</span><input type="text" name="username" required autocomplete="off"></label>
+    <label class="field"><span>Password</span><input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
+    <label class="field">
+      <span>Role</span>
+      <select name="role">
+        {% for role in roles %}<option value="{{ role }}">{{ role }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn btn-primary" type="submit">Buat akun</button>
+  </form>
+</section>
+
+<section class="stack-lg">
+  <div class="section-head"><h2>Daftar staf</h2></div>
+  <div class="table-wrap card">
+    <table class="table">
+      <thead><tr><th>Nama</th><th>Username</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>
+        {% for person in staff %}
+        <tr>
+          <td><strong>{{ person.name }}</strong></td>
+          <td>{{ person.username }}</td>
+          <td><span class="badge badge-muted">{{ person.role }}</span></td>
+          <td>{% if person.is_active %}<span class="badge badge-ok">Aktif</span>{% else %}<span class="badge badge-danger">Nonaktif</span>{% endif %}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin.staff_active', staff_id=person.id) }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="active" value="{{ 0 if person.is_active else 1 }}">
+              <button class="btn btn-ghost btn-sm" type="submit">{{ 'Nonaktifkan' if person.is_active else 'Aktifkan' }}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "staff/base.html" %}
+{% block title %}Laporan · Admin Cavein{% endblock %}
+{% block heading %}<h1>Laporan penjualan</h1><p class="muted">Semua angka diambil dari pembayaran berstatus lunas.</p>{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div class="report-grid">
+  <section class="card">
+    <h2>Penjualan harian</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Tanggal</th><th class="num">Pesanan</th><th class="num">Pendapatan</th></tr></thead>
+        <tbody>
+          {% for row in daily %}
+          <tr><td>{{ row.period }}</td><td class="num">{{ row.orders }}</td><td class="num">{{ row.revenue|rupiah }}</td></tr>
+          {% else %}
+          <tr><td colspan="3" class="muted">Belum ada pembayaran.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Penjualan bulanan</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Bulan</th><th class="num">Pesanan</th><th class="num">Pendapatan</th></tr></thead>
+        <tbody>
+          {% for row in monthly %}
+          <tr><td>{{ row.period }}</td><td class="num">{{ row.orders }}</td><td class="num">{{ row.revenue|rupiah }}</td></tr>
+          {% else %}
+          <tr><td colspan="3" class="muted">Belum ada pembayaran.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Menu terlaris</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Menu</th><th class="num">Terjual</th></tr></thead>
+        <tbody>
+          {% for row in top_items %}
+          <tr><td>{{ row.name }}</td><td class="num">{{ row.qty }}</td></tr>
+          {% else %}
+          <tr><td colspan="2" class="muted">Belum ada penjualan.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Pendapatan per metode bayar</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Metode</th><th class="num">Pesanan</th><th class="num">Pendapatan</th></tr></thead>
+        <tbody>
+          {% for row in by_method %}
+          <tr><td>{{ row.method|method_label }}</td><td class="num">{{ row.orders }}</td><td class="num">{{ row.revenue|rupiah }}</td></tr>
+          {% else %}
+          <tr><td colspan="3" class="muted">Belum ada pembayaran.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

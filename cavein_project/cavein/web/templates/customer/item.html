@@ -1,0 +1,46 @@
+{% extends "customer/base.html" %}
+{% block title %}{{ item.name }} · Cavein{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('customer.menu', token=table.qr_code) }}">← Kembali ke menu</a>
+
+<form method="post" action="{{ url_for('customer.cart_add', token=table.qr_code) }}" class="card item-detail">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="item_id" value="{{ item.id }}">
+
+  <div class="item-hero">{% if item.image_url %}<img src="{{ item.image_url }}" alt="">{% else %}{{ item.name[0]|upper }}{% endif %}</div>
+  <span class="chip">{{ item.category }}</span>
+  <h1>{{ item.name }}</h1>
+  {% if item.description %}<p class="muted">{{ item.description }}</p>{% endif %}
+  <p class="price-lg">{{ item.price|rupiah }}</p>
+
+  {% if options %}
+    {% for option in options %}
+    <fieldset class="option-group">
+      <legend>{{ option.name }} {% if option.required %}<span class="required">wajib</span>{% endif %}</legend>
+      {% for choice in option.choices %}
+      <label class="radio-row">
+        <input type="radio" name="choice" value="{{ choice.id }}" {{ 'required' if option.required }}>
+        <span>{{ choice.label }}</span>
+        {% if choice.extra %}<span class="muted">+{{ choice.extra|rupiah }}</span>{% endif %}
+      </label>
+      {% endfor %}
+    </fieldset>
+    {% endfor %}
+  {% endif %}
+
+  <label class="field">
+    <span>Catatan (opsional)</span>
+    <textarea name="note" rows="2" placeholder="Contoh: es dipisah, tanpa sambal…"></textarea>
+  </label>
+
+  <div class="qty-row">
+    <label class="field qty-field">
+      <span>Jumlah</span>
+      <input type="number" name="qty" value="1" min="1" max="99">
+    </label>
+    <button class="btn btn-primary btn-lg" type="submit" {{ 'disabled' if not item.is_available }}>
+      {{ 'Tambah ke keranjang' if item.is_available else 'Menu habis' }}
+    </button>
+  </div>
+</form>
+{% endblock %}

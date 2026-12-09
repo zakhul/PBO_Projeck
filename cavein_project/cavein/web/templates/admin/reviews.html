@@ -1,0 +1,52 @@
+{% extends "staff/base.html" %}
+{% block title %}Ulasan · Admin Cavein{% endblock %}
+{% block heading %}<h1>Ulasan pelanggan</h1><p class="muted">Rating dan komentar dari pesanan yang sudah selesai.</p>{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div class="stat-grid">
+  <div class="card stat"><span class="muted small">Total ulasan</span><strong>{{ summary.total }}</strong></div>
+  <div class="card stat"><span class="muted small">Rating rata-rata</span><strong>{{ '%.1f'|format(summary.average) }} / 5</strong></div>
+  <div class="card stat"><span class="muted small">Bintang 5</span><strong>{{ distribution.get(5, 0) }}</strong></div>
+  <div class="card stat"><span class="muted small">Bintang 1–2</span><strong>{{ distribution.get(1, 0) + distribution.get(2, 0) }}</strong></div>
+</div>
+
+<section class="card" style="margin-top: 1rem;">
+  <h2>Distribusi rating</h2>
+  {% for rating in range(5, 0, -1) %}
+    {% set count = distribution.get(rating, 0) %}
+    {% set percent = (count / summary.total * 100) if summary.total else 0 %}
+    <div class="rating-bar-row">
+      <span class="rating-label">{{ rating }} ★</span>
+      <div class="rating-bar"><span style="width: {{ '%.1f'|format(percent) }}%"></span></div>
+      <span class="muted small">{{ count }}</span>
+    </div>
+  {% endfor %}
+</section>
+
+<section class="stack-lg">
+  <div class="section-head"><h2>Komentar</h2><span class="chip">{{ reviews|length }} ulasan</span></div>
+  {% if reviews %}
+  <div class="review-list">
+    {% for review in reviews %}
+    <article class="card review-card">
+      <div class="review-head">
+        <div>
+          <strong>{{ review.order_number }}</strong>
+          <p class="muted small">Meja {{ review.table_number }} · {{ review.created_at|datetime_id }}</p>
+        </div>
+        <span class="stars-sm">{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</span>
+      </div>
+      {% if review.comment %}
+        <p>{{ review.comment }}</p>
+      {% else %}
+        <p class="muted">Tanpa komentar.</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty card">Belum ada ulasan. Ulasan muncul setelah pelanggan menyelesaikan pesanan dan mengirim rating.</div>
+  {% endif %}
+</section>
+{% endblock %}

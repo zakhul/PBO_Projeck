@@ -1,0 +1,50 @@
+{% extends "staff/base.html" %}
+{% block title %}Voucher · Admin Cavein{% endblock %}
+{% block heading %}<h1>Voucher & promo</h1><p class="muted">Kasir menerapkan kode voucher ke pesanan sebelum pembayaran.</p>{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<section class="card">
+  <h2>Buat voucher</h2>
+  <form method="post" action="{{ url_for('admin.add_voucher') }}" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="field"><span>Kode</span><input type="text" name="code" placeholder="HEMAT10" required></label>
+    <label class="field">
+      <span>Tipe diskon</span>
+      <select name="discount_type">
+        <option value="PERCENT">Persen (%)</option>
+        <option value="FIXED">Potongan tetap (Rp)</option>
+      </select>
+    </label>
+    <label class="field"><span>Nilai</span><input type="number" name="value" min="1" required></label>
+    <label class="field"><span>Minimal belanja (Rp)</span><input type="number" name="min_purchase" min="0" value="0"></label>
+    <label class="field"><span>Kuota</span><input type="number" name="quota" min="1" value="1"></label>
+    <label class="field"><span>Berlaku dari (opsional)</span><input type="datetime-local" name="valid_from"></label>
+    <label class="field"><span>Berlaku sampai (opsional)</span><input type="datetime-local" name="valid_until"></label>
+    <button class="btn btn-primary" type="submit">Buat voucher</button>
+  </form>
+</section>
+
+<section class="stack-lg">
+  <div class="section-head"><h2>Daftar voucher</h2></div>
+  <div class="table-wrap card">
+    <table class="table">
+      <thead><tr><th>Kode</th><th>Tipe</th><th class="num">Nilai</th><th class="num">Min. belanja</th><th class="num">Kuota</th><th>Masa berlaku</th></tr></thead>
+      <tbody>
+        {% for voucher in vouchers %}
+        <tr>
+          <td><strong>{{ voucher.code }}</strong></td>
+          <td>{{ voucher.discount_type }}</td>
+          <td class="num">{{ voucher.value|rupiah if voucher.discount_type == 'FIXED' else voucher.value ~ '%' }}</td>
+          <td class="num">{{ voucher.min_purchase|rupiah }}</td>
+          <td class="num">{{ voucher.quota }}</td>
+          <td class="muted small">{{ voucher.valid_from|datetime_id }} – {{ voucher.valid_until|datetime_id }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted">Belum ada voucher.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

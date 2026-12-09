@@ -1,0 +1,12 @@
+{% extends "staff/base.html" %}
+{% block title %}Struk {{ order.order_number }} · Cavein{% endblock %}
+{% block heading %}<h1>Struk {{ order.order_number }}</h1>{% endblock %}
+{% block content %}
+<section class="card receipt-card">
+  <pre class="receipt">{{ text }}</pre>
+  <div class="action-row no-print">
+    <button class="btn btn-primary" type="button" onclick="window.print()">Cetak</button>
+    <a class="btn btn-ghost" href="{{ url_for('staff.cashier') }}">Kembali ke kasir</a>
+  </div>
+</section>
+{% endblock %}

@@ -36,7 +36,10 @@ class TableService:
 
     def scan(self, qr: str) -> tuple[int, int]:
         """Scan QR: nomor meja terdeteksi otomatis. Return (table_id, session_id); sesi dibuka bila belum ada."""
-        token = qr.removeprefix(QR_BASE_URL)
+        return self.open_by_token(qr.removeprefix(QR_BASE_URL))
+
+    def open_by_token(self, token: str) -> tuple[int, int]:
+        """Buka (atau pakai ulang) sesi aktif untuk token QR meja."""
         t = self.db.execute("SELECT id FROM dining_table WHERE qr_code=?", (token,)).fetchone()
         if t is None:
             raise CaveinError("QR code tidak dikenali")

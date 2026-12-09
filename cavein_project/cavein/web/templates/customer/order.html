@@ -1,0 +1,123 @@
+{% extends "customer/base.html" %}
+{% block title %}{{ order.order_number }} · Cavein{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('customer.orders_list', token=table.qr_code) }}">← Semua pesanan</a>
+
+<section class="card order-detail">
+  <div class="order-detail-head">
+    <div>
+      <h1>{{ order.order_number }}</h1>
+      <p class="muted small">{{ order.created_at|datetime_id }} · Meja {{ table.number }}</p>
+    </div>
+    <span class="badge badge-{{ order.status|status_tone }}">{{ order.status|status_label }}</span>
+  </div>
+
+  {% set flow = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'SERVED', 'COMPLETED'] %}
+  {% if order.status == 'CANCELLED' %}
+    <div class="notice notice-danger">
+      Pesanan dibatalkan.{% if order.cancel_reason %} Alasan: {{ order.cancel_reason }}{% endif %}
+    </div>
+  {% else %}
+    {% set current = flow.index(order.status) if order.status in flow else 0 %}
+    <ol class="timeline">
+      {% for step in flow %}
+      <li class="{{ 'done' if loop.index0 <= current }} {{ 'current' if loop.index0 == current }}">
+        <span class="dot"></span>
+        <span>{{ step|status_label }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+  {% endif %}
+
+  <table class="table">
+    <thead><tr><th>Menu</th><th class="num">Qty</th><th class="num">Harga</th></tr></thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>
+          <strong>{{ item.name }}</strong>
+          {% if item.options %}<div class="muted small">{{ item.options }}</div>{% endif %}
+          {% if item.note %}<div class="muted small">Catatan: {{ item.note }}</div>{% endif %}
+          {% if item.status == 'CANCELLED' %}<span class="badge badge-danger">Dibatalkan</span>{% endif %}
+        </td>
+        <td class="num">{{ item.quantity }}</td>
+        <td class="num">{{ ((item.unit_price + item.extra) * item.quantity)|rupiah }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <dl class="totals totals-compact">
+    <div><dt>Subtotal</dt><dd>{{ order.subtotal|rupiah }}</dd></div>
+    <div><dt>PPN 11%</dt><dd>{{ order.tax|rupiah }}</dd></div>
+    <div><dt>Service 5%</dt><dd>{{ order.service_charge|rupiah }}</dd></div>
+    {% if order.discount %}<div><dt>Diskon</dt><dd>−{{ order.discount|rupiah }}</dd></div>{% endif %}
+    <div class="grand"><dt>Total</dt><dd>{{ order.total_amount|rupiah }}</dd></div>
+  </dl>
+
+  <div class="payment-box">
+    <div>
+      <span class="muted small">Pembayaran</span>
+      <strong>{{ payment.method|method_label if payment else 'Belum dipilih' }}</strong>
+    </div>
+    {% set pay_status = payment.status if payment else none %}
+    <span class="badge badge-{{ pay_status|payment_tone }}">{{ pay_status|payment_label }}</span>
+  </div>
+
+  <div class="action-row">
+    {% if payment and payment.status == 'PAID' %}
+      <a class="btn btn-ghost" href="{{ url_for('customer.order_receipt', token=table.qr_code, order_id=order.id) }}">Lihat struk</a>
+    {% endif %}
+    {% if cancellable %}
+    <form class="inline-form" method="post" action="{{ url_for('customer.order_cancel', token=table.qr_code, order_id=order.id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="text" name="reason" placeholder="Alasan batal" required>
+      <button class="btn btn-danger" type="submit">Batalkan pesanan</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+{% if order.status == 'COMPLETED' %}
+<section class="card">
+  <h2>Ulasan</h2>
+  {% if review %}
+    <p class="stars">{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</p>
+    {% if review.comment %}<p>{{ review.comment }}</p>{% endif %}
+  {% else %}
+  <form method="post" action="{{ url_for('customer.order_review', token=table.qr_code, order_id=order.id) }}" class="review-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="field">
+      <span>Rating</span>
+      <select name="rating" required>
+        <option value="5">★★★★★ · Sangat puas</option>
+        <option value="4">★★★★☆ · Puas</option>
+        <option value="3">★★★☆☆ · Cukup</option>
+        <option value="2">★★☆☆☆ · Kurang</option>
+        <option value="1">★☆☆☆☆ · Kecewa</option>
+      </select>
+    </label>
+    <label class="field"><span>Komentar</span><textarea name="comment" rows="2" placeholder="Ceritakan pengalamanmu…"></textarea></label>
+    <button class="btn btn-primary" type="submit">Kirim ulasan</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if order.status not in ['COMPLETED', 'CANCELLED'] %}
+<script>
+  const knownStatus = {{ order.status|tojson }};
+  const statusUrl = {{ url_for('customer.order_status', token=table.qr_code, order_id=order.id)|tojson }};
+  setInterval(async () => {
+    try {
+      const response = await fetch(statusUrl, { headers: { 'Accept': 'application/json' } });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (data.status !== knownStatus) window.location.reload();
+    } catch (error) { /* abaikan, coba lagi nanti */ }
+  }, 8000);
+</script>
+{% endif %}
+{% endblock %}

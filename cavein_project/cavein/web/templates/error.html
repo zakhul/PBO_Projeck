@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · Cavein{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block body %}
+<main class="landing-shell">
+  <div class="landing-card">
+    <div class="error-code">{{ code }}</div>
+    <h1>Ups, tidak bisa diakses</h1>
+    <p class="lead">{{ message }}</p>
+    <div class="landing-actions">
+      <a class="btn btn-primary" href="{{ url_for('customer.home') }}">Kembali ke awal</a>
+      {% if code == 403 %}
+        <a class="btn btn-ghost" href="{{ url_for('staff.login') }}">Masuk sebagai staf</a>
+      {% endif %}
+    </div>
+  </div>
+</main>
+{% endblock %}

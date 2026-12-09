@@ -1,0 +1,33 @@
+{% extends "customer/base.html" %}
+{% block title %}Pesanan · Cavein{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Pesanan meja {{ table.number }}</h1>
+    <p class="muted">Semua pesanan di meja ini masuk ke satu tagihan.</p>
+  </div>
+</section>
+
+{% if orders %}
+<div class="order-list">
+  {% for order in orders %}
+  <a class="card order-row" href="{{ url_for('customer.order', token=table.qr_code, order_id=order.id) }}">
+    <div>
+      <strong>{{ order.order_number }}</strong>
+      <p class="muted small">{{ order.created_at|datetime_id }}</p>
+    </div>
+    <div class="order-row-right">
+      <span class="badge badge-{{ order.status|status_tone }}">{{ order.status|status_label }}</span>
+      <strong>{{ order.total_amount|rupiah }}</strong>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty card">
+  <strong>Belum ada pesanan.</strong>
+  <p class="muted">Pesanan yang kamu buat akan muncul di sini.</p>
+  <a class="btn btn-primary" href="{{ url_for('customer.menu', token=table.qr_code) }}">Pesan menu</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Masuk staf · Cavein{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block body %}
+<main class="landing-shell">
+  <div class="landing-card login-card">
+    <div class="landing-mark">🔐</div>
+    <h1>Masuk staf</h1>
+    <p class="muted">Area khusus staf Cavein. Pelanggan tidak perlu login.</p>
+    {% include "_flash.html" %}
+    <form method="post" action="{{ url_for('staff.login_post') }}" class="stack">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label class="field"><span>Username</span><input type="text" name="username" required autofocus autocomplete="username"></label>
+      <label class="field"><span>Password</span><input type="password" name="password" required autocomplete="current-password"></label>
+      <button class="btn btn-primary btn-lg btn-block" type="submit">Masuk</button>
+    </form>
+    <p class="muted small">Belum ada akun? Minta admin membuatkan akun staf.</p>
+    <a class="back-link" href="{{ url_for('customer.home') }}">← Kembali</a>
+  </div>
+</main>
+{% endblock %}

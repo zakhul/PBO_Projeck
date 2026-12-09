@@ -1,0 +1,93 @@
+{% extends "staff/base.html" %}
+{% block title %}Dapur · Cavein{% endblock %}
+{% block heading %}<h1>Layar dapur</h1><p class="muted">Antrean pesanan berurutan, dari yang paling lama.</p>{% endblock %}
+{% block content %}
+
+<section class="stack-lg">
+  <div class="section-head"><h2>Antrean</h2><span class="chip">{{ queue|length }} pesanan</span></div>
+  {% if queue %}
+  <div class="ticket-grid">
+    {% for order in queue %}
+    <article class="card ticket">
+      <div class="ticket-head">
+        <div>
+          <h3>{{ order.order_number }}</h3>
+          <p class="muted small">Meja {{ order.table_number }}</p>
+        </div>
+        <span class="badge badge-{{ order.status|status_tone }}">{{ order.status|status_label }}</span>
+      </div>
+      <ul class="ticket-items">
+        {% for item in order['items'] %}
+        <li>
+          <div class="ticket-item-head">
+            <strong>{{ item.quantity }}× {{ item.name }}</strong>
+            <span class="badge badge-{{ item.status|status_tone }}">{{ item.status|status_label }}</span>
+          </div>
+          {% if item.options %}<p class="muted small">{{ item.options }}</p>{% endif %}
+          {% if item.note %}<p class="muted small">Catatan: {{ item.note }}</p>{% endif %}
+          <div class="ticket-item-actions">
+            {% if item.status == 'CONFIRMED' %}
+            <form method="post" action="{{ url_for('staff.kitchen_item_status', item_id=item.id) }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="status" value="PREPARING">
+              <button class="btn btn-primary btn-sm" type="submit">Mulai masak</button>
+            </form>
+            {% elif item.status == 'PREPARING' %}
+            <form method="post" action="{{ url_for('staff.kitchen_item_status', item_id=item.id) }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="status" value="READY">
+              <button class="btn btn-primary btn-sm" type="submit">Siap</button>
+            </form>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty card">Antrean kosong. Pesanan yang sudah dikonfirmasi kasir akan muncul di sini.</div>
+  {% endif %}
+</section>
+
+<section class="stack-lg">
+  <div class="section-head"><h2>Ketersediaan menu</h2></div>
+  <div class="availability-grid">
+    <div class="card">
+      <h3>Tersedia</h3>
+      <ul class="plain-list">
+        {% for item in available %}
+        <li>
+          <span>{{ item.name }}</span>
+          <form method="post" action="{{ url_for('staff.kitchen_availability', item_id=item.id) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="available" value="0">
+            <button class="btn btn-danger btn-sm" type="submit">Tandai habis</button>
+          </form>
+        </li>
+        {% else %}
+        <li class="muted">Semua menu sedang habis.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Habis</h3>
+      <ul class="plain-list">
+        {% for item in sold_out %}
+        <li>
+          <span>{{ item.name }}</span>
+          <form method="post" action="{{ url_for('staff.kitchen_availability', item_id=item.id) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="available" value="1">
+            <button class="btn btn-ghost btn-sm" type="submit">Tersedia lagi</button>
+          </form>
+        </li>
+        {% else %}
+        <li class="muted">Tidak ada menu yang habis.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}

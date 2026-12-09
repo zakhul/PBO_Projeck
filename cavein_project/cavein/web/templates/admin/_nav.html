@@ -1,0 +1,9 @@
+<nav class="subnav">
+  <a class="{{ 'active' if request.endpoint == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}">Ringkasan</a>
+  <a class="{{ 'active' if request.endpoint == 'admin.menu' }}" href="{{ url_for('admin.menu') }}">Menu</a>
+  <a class="{{ 'active' if request.endpoint == 'admin.tables' }}" href="{{ url_for('admin.tables') }}">Meja & QR</a>
+  <a class="{{ 'active' if request.endpoint == 'admin.staff' }}" href="{{ url_for('admin.staff') }}">Staf</a>
+  <a class="{{ 'active' if request.endpoint == 'admin.vouchers' }}" href="{{ url_for('admin.vouchers') }}">Voucher</a>
+  <a class="{{ 'active' if request.endpoint == 'admin.reviews' }}" href="{{ url_for('admin.reviews') }}">Ulasan</a>
+  <a class="{{ 'active' if request.endpoint == 'admin.reports' }}" href="{{ url_for('admin.reports') }}">Laporan</a>
+</nav>

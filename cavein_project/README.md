@@ -25,6 +25,7 @@ Tujuan proyek:
 - [Use Case Diagram](#use-case-diagram)
 - [ERD](#erd)
 - [Contoh Kerangka Kode](#contoh-kerangka-kode)
+- [Aplikasi Web](#aplikasi-web)
 - [Roadmap](#roadmap)
 - [Kontribusi](#kontribusi)
 - [Lisensi](#lisensi)
@@ -553,15 +554,62 @@ erDiagram
 - `unit_price` dan `extra_price` disimpan sebagai snapshot agar perubahan harga menu tidak mengubah pesanan lama.
 - Cart cukup disimpan di sisi klien atau cache sementara, lalu menjadi `ORDERS` dan `ORDER_ITEM` saat checkout.
 
+## Aplikasi Web
+
+Implementasi web ada di `cavein/web/` (Flask) dan tetap satu proyek dengan backend `cavein/`. Tidak ada proyek terpisah untuk pelanggan dan staf: pemisahannya lewat route dan role.
+
+### Satu proyek, dua pintu akses
+
+| Pintu | URL | Akses |
+|---|---|---|
+| Pelanggan | `/t/<token QR meja>` | Tanpa akun. Hanya menu, keranjang, dan pesanan milik sesi meja itu. |
+| Staf | `/staff/login` | Akun staf + role (`ADMIN`, `CASHIER`, `KITCHEN`). |
+
+QR code di meja berisi token acak (bukan nomor meja), jadi pelanggan tidak bisa berpindah meja hanya dengan mengubah URL. Semua route staf dijaga `staff_required`; role yang tidak berhak mendapat `403`. Route pelanggan tidak pernah mengekspos data staf.
+
+### Menjalankan
+
+```bash
+pip install -r requirements.txt
+python seed.py      # isi menu, meja, akun demo, dan voucher
+python run.py       # buka http://127.0.0.1:5000
+```
+
+Untuk membuka dari HP di jaringan yang sama, jalankan `$env:CAVEIN_HOST="0.0.0.0"; python run.py` (PowerShell) lalu akses `http://<IP-komputer>:5000` dari HP. QR code akan otomatis mengikuti alamat yang dipakai saat halaman QR dibuka. Kalau ingin QR selalu memakai alamat LAN meskipun admin dibuka lewat localhost, set juga `$env:CAVEIN_BASE_URL="http://<IP-komputer>:5000"`.
+
+Akun demo dari `seed.py`:
+
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `admin123` |
+| Kasir | `kasir` | `kasir123` |
+| Dapur | `dapur` | `dapur123` |
+
+Alur demo: login admin → **Meja & QR** → buka QR meja → pesan sebagai pelanggan → kasir konfirmasi → dapur proses → kasir sajikan & bayar.
+
+### Yang sudah tersedia
+
+- **Pelanggan:** scan QR, cari/filter menu, opsi & catatan, keranjang, checkout, pantau status pesanan (polling), batal sesuai aturan, struk, dan ulasan.
+- **Kasir:** konfirmasi, batal, voucher, pembayaran, sajikan, struk, dan tutup sesi meja.
+- **Dapur:** antrean pesanan, ubah status item, serta tandai menu habis/tersedia.
+- **Admin:** kelola menu/kategori/opsi, meja + QR, staf + role, voucher, ulasan pelanggan, dan laporan penjualan.
+
+### Catatan teknis
+
+- Database SQLite tersimpan di `instance/cavein.db`; folder `instance/` diabaikan git.
+- Semua form POST dilindungi CSRF token; password staf di-hash PBKDF2 oleh `AuthService`.
+- `run.py` memakai `threaded=False` karena satu koneksi SQLite dibagi dalam satu proses. Untuk produksi, gunakan server WSGI dengan koneksi per request.
+- Uji seluruh proyek: `python -m unittest` (test web ada di `test_web.py`).
+
 ## Roadmap
 
 - [x] Analisis kebutuhan dan aturan bisnis
 - [x] Desain class, use case, dan ERD
 - [ ] Implementasi backend (API menu, pesanan, pembayaran)
 - [ ] Integrasi payment gateway (QRIS, e-wallet, kartu)
-- [ ] Antarmuka pelanggan (mobile-first, tanpa instal)
+- [x] Antarmuka pelanggan (mobile-first, tanpa instal)
 - [ ] Kitchen display dan dashboard kasir real-time
-- [ ] Dashboard admin dan laporan penjualan
+- [x] Dashboard admin dan laporan penjualan
 - [ ] Dukungan multi-cabang
 
 ## Kontributor

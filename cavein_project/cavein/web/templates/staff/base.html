@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block body_class %}staff{% endblock %}
+{% block body %}
+<div class="staff-shell">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('staff.index') }}"><span class="brand-mark">🍽️</span> Cavein</a>
+    <div class="staff-identity">
+      <strong>{{ g.staff.name }}</strong>
+      <span class="badge badge-muted">{{ g.staff.role }}</span>
+    </div>
+    <nav class="side-nav">
+      {% if g.staff.role == 'ADMIN' %}
+        <a class="{{ 'active' if request.blueprint == 'admin' }}" href="{{ url_for('admin.dashboard') }}">Dashboard admin</a>
+      {% endif %}
+      {% if g.staff.role in ['CASHIER', 'ADMIN'] %}
+        <a class="{{ 'active' if request.endpoint == 'staff.cashier' }}" href="{{ url_for('staff.cashier') }}">Kasir</a>
+      {% endif %}
+      {% if g.staff.role in ['KITCHEN', 'ADMIN'] %}
+        <a class="{{ 'active' if request.endpoint == 'staff.kitchen' }}" href="{{ url_for('staff.kitchen') }}">Dapur</a>
+      {% endif %}
+    </nav>
+    <form method="post" action="{{ url_for('staff.logout') }}" class="logout-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost btn-block" type="submit">Keluar</button>
+    </form>
+  </aside>
+  <div class="staff-main">
+    <header class="topbar">
+      <div>{% block heading %}{% endblock %}</div>
+    </header>
+    {% include "_flash.html" %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

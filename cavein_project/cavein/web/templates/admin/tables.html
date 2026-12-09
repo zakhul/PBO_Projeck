@@ -1,0 +1,40 @@
+{% extends "staff/base.html" %}
+{% block title %}Meja & QR · Admin Cavein{% endblock %}
+{% block heading %}<h1>Meja & QR code</h1><p class="muted">Setiap meja punya token QR unik. Cetak dan tempel QR-nya di meja.</p>{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<section class="card">
+  <h2>Tambah meja</h2>
+  <form method="post" action="{{ url_for('admin.add_table') }}" class="inline-form">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="field"><span>Nomor meja</span><input type="number" name="number" min="1" required></label>
+    <label class="field"><span>Kapasitas</span><input type="number" name="capacity" min="1" value="4"></label>
+    <button class="btn btn-primary" type="submit">Tambah meja</button>
+  </form>
+</section>
+
+<section class="stack-lg">
+  <div class="section-head"><h2>Daftar meja</h2><span class="chip">{{ tables|length }} meja</span></div>
+  <div class="table-wrap card">
+    <table class="table">
+      <thead><tr><th>Meja</th><th class="num">Kapasitas</th><th>Status</th><th>QR</th></tr></thead>
+      <tbody>
+        {% for table in tables %}
+        <tr>
+          <td><strong>Meja {{ table.number }}</strong></td>
+          <td class="num">{{ table.capacity }}</td>
+          <td>
+            {% if table.open_session %}<span class="badge badge-info">Terisi</span>
+            {% else %}<span class="badge badge-muted">Kosong</span>{% endif %}
+          </td>
+          <td><a class="btn btn-ghost btn-sm" href="{{ url_for('admin.table_qr', table_id=table.id) }}">Lihat / cetak QR</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="muted">Belum ada meja.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

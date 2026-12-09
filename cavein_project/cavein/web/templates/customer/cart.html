@@ -1,0 +1,80 @@
+{% extends "customer/base.html" %}
+{% block title %}Keranjang · Cavein{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Keranjang</h1>
+    <p class="muted">Periksa pesananmu sebelum checkout.</p>
+  </div>
+</section>
+
+{% if lines %}
+<div class="cart-layout">
+  <div class="cart-lines">
+    {% for line in lines %}
+    <article class="card cart-line">
+      <div class="cart-line-head">
+        <div>
+          <h2>{{ line.item.name if line.item else 'Menu tidak tersedia' }}</h2>
+          {% for choice in line.choices %}
+            <span class="chip chip-sm">{{ choice.option_name }}: {{ choice.label }}{% if choice.extra_price %} (+{{ choice.extra_price|rupiah }}){% endif %}</span>
+          {% endfor %}
+          {% if line.note %}<p class="muted small">Catatan: {{ line.note }}</p>{% endif %}
+        </div>
+        <strong>{{ line.total|rupiah }}</strong>
+      </div>
+      <div class="cart-line-actions">
+        <form class="inline-form" method="post" action="{{ url_for('customer.cart_update', token=table.qr_code) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="index" value="{{ line.index }}">
+          <input type="number" name="qty" value="{{ line.qty }}" min="0" max="99" aria-label="Jumlah">
+          <button class="btn btn-ghost btn-sm" type="submit">Ubah</button>
+        </form>
+        <form method="post" action="{{ url_for('customer.cart_remove', token=table.qr_code) }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="hidden" name="index" value="{{ line.index }}">
+          <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <aside class="card summary">
+    <h2>Ringkasan</h2>
+    <dl class="totals">
+      <div><dt>Subtotal</dt><dd>{{ subtotal|rupiah }}</dd></div>
+      <div><dt>PPN 11%</dt><dd>{{ tax|rupiah }}</dd></div>
+      <div><dt>Service 5%</dt><dd>{{ service|rupiah }}</dd></div>
+      <div class="grand"><dt>Total</dt><dd>{{ total|rupiah }}</dd></div>
+    </dl>
+
+    <form method="post" action="{{ url_for('customer.checkout', token=table.qr_code) }}" class="checkout-form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <h3>Data pemesan <span class="muted small">(opsional)</span></h3>
+      <label class="field"><span>Nama</span><input type="text" name="name" placeholder="Nama kamu"></label>
+      <label class="field"><span>No. HP</span><input type="tel" name="phone" placeholder="08…"></label>
+      <label class="field"><span>Email</span><input type="email" name="email" placeholder="nama@email.com"></label>
+
+      <h3>Metode pembayaran</h3>
+      <div class="method-list">
+        {% for method in methods %}
+        <label class="radio-row">
+          <input type="radio" name="method" value="{{ method }}" {{ 'checked' if loop.first }}>
+          <span>{{ method|method_label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <p class="muted small">Pembayaran diproses oleh kasir setelah pesanan dikonfirmasi.</p>
+      <button class="btn btn-primary btn-lg btn-block" type="submit">Buat pesanan</button>
+    </form>
+  </aside>
+</div>
+{% else %}
+<div class="empty card">
+  <strong>Keranjang masih kosong.</strong>
+  <p class="muted">Pilih menu dulu, nanti muncul di sini.</p>
+  <a class="btn btn-primary" href="{{ url_for('customer.menu', token=table.qr_code) }}">Lihat menu</a>
+</div>
+{% endif %}
+{% endblock %}

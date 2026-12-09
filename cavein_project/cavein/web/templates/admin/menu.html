@@ -1,0 +1,107 @@
+{% extends "staff/base.html" %}
+{% block title %}Menu · Admin Cavein{% endblock %}
+{% block heading %}<h1>Kelola menu</h1><p class="muted">Kategori, menu, harga, ketersediaan, dan opsi kustomisasi.</p>{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<div class="admin-grid">
+  <section class="card">
+    <h2>Kategori</h2>
+    <ul class="plain-list">
+      {% for category in categories %}
+      <li><span>{{ category.name }}</span><span class="muted small">urutan {{ category.display_order }}</span></li>
+      {% else %}
+      <li class="muted">Belum ada kategori.</li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="{{ url_for('admin.add_category') }}" class="stack">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label class="field"><span>Nama kategori</span><input type="text" name="name" required></label>
+      <label class="field"><span>Urutan tampil</span><input type="number" name="display_order" value="0"></label>
+      <button class="btn btn-primary" type="submit">Tambah kategori</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Tambah menu</h2>
+    <form method="post" action="{{ url_for('admin.add_item') }}" class="stack">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label class="field">
+        <span>Kategori</span>
+        <select name="category_id" required>
+          {% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field"><span>Nama menu</span><input type="text" name="name" required></label>
+      <label class="field"><span>Harga (Rp)</span><input type="number" name="price" min="0" step="500" required></label>
+      <label class="field"><span>Deskripsi</span><textarea name="description" rows="2"></textarea></label>
+      <label class="field"><span>URL foto (opsional)</span><input type="text" name="image_url" placeholder="https://…"></label>
+      <label class="check"><input type="checkbox" name="vegetarian" value="1"> Vegetarian</label>
+      <button class="btn btn-primary" type="submit">Tambah menu</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Tambah opsi</h2>
+    <form method="post" action="{{ url_for('admin.add_option') }}" class="stack">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label class="field">
+        <span>Menu</span>
+        <select name="item_id" required>
+          {% for item in items %}<option value="{{ item.id }}">{{ item.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field"><span>Nama opsi</span><input type="text" name="name" placeholder="Level pedas" required></label>
+      <label class="field"><span>Pilihan (satu per baris, format <code>Label: tambahan</code>)</span>
+        <textarea name="choices" rows="3" placeholder="Sedang: 0&#10;Pedas: 2000" required></textarea>
+      </label>
+      <label class="check"><input type="checkbox" name="required" value="1"> Wajib dipilih</label>
+      <button class="btn btn-primary" type="submit">Tambah opsi</button>
+    </form>
+    <h3>Opsi terdaftar</h3>
+    <ul class="plain-list">
+      {% for option in options %}
+      <li><span><strong>{{ option.item_name }}</strong> · {{ option.name }}{% if option.is_required %} <span class="badge badge-warn">wajib</span>{% endif %}<br><span class="muted small">{{ option.choices }}</span></span></li>
+      {% else %}
+      <li class="muted">Belum ada opsi.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="stack-lg">
+  <div class="section-head"><h2>Daftar menu</h2><span class="chip">{{ items|length }} item</span></div>
+  <div class="table-wrap card">
+    <table class="table">
+      <thead><tr><th>Menu</th><th>Kategori</th><th class="num">Harga</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td><strong>{{ item.name }}</strong>{% if item.is_vegetarian %} <span class="chip chip-green chip-sm">veg</span>{% endif %}</td>
+          <td>{{ item.category }}</td>
+          <td class="num">
+            <form class="inline-form" method="post" action="{{ url_for('admin.update_price', item_id=item.id) }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <input type="number" name="price" value="{{ item.price }}" min="0" step="500" class="input-narrow">
+              <button class="btn btn-ghost btn-sm" type="submit">Simpan</button>
+            </form>
+          </td>
+          <td>
+            {% if item.is_available %}<span class="badge badge-ok">Tersedia</span>{% else %}<span class="badge badge-danger">Habis</span>{% endif %}
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('admin.update_availability', item_id=item.id) }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="available" value="{{ 0 if item.is_available else 1 }}">
+              <button class="btn btn-ghost btn-sm" type="submit">{{ 'Tandai habis' if item.is_available else 'Tersedia lagi' }}</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted">Belum ada menu.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

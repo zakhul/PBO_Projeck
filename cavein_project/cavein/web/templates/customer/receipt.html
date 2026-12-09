@@ -1,0 +1,12 @@
+{% extends "customer/base.html" %}
+{% block title %}Struk · Cavein{% endblock %}
+{% block content %}
+<section class="card receipt-card">
+  <h1>Struk</h1>
+  <pre class="receipt">{{ text }}</pre>
+  <div class="action-row no-print">
+    <button class="btn btn-primary" type="button" onclick="window.print()">Cetak</button>
+    <a class="btn btn-ghost" href="{{ url_for('customer.order', token=table.qr_code, order_id=order_id) }}">Kembali ke pesanan</a>
+  </div>
+</section>
+{% endblock %}

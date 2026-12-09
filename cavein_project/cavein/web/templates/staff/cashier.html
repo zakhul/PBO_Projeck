@@ -1,0 +1,126 @@
+{% extends "staff/base.html" %}
+{% block title %}Kasir · Cavein{% endblock %}
+{% block heading %}<h1>Kasir</h1><p class="muted">Konfirmasi pesanan, terapkan voucher, proses pembayaran, dan tutup sesi meja.</p>{% endblock %}
+{% block content %}
+
+<section class="stack-lg">
+  <div class="section-head">
+    <h2>Sesi meja aktif</h2>
+    <span class="chip">{{ sessions|length }} meja</span>
+  </div>
+  {% if sessions %}
+  <div class="session-grid">
+    {% for session in sessions %}
+    <article class="card session-card">
+      <div class="session-head">
+        <div>
+          <strong>Meja {{ session.table_number }}</strong>
+          <p class="muted small">Dibuka {{ session.opened_at|datetime_id }}</p>
+        </div>
+        <span class="badge badge-info">{{ session.active_orders }} aktif</span>
+      </div>
+      <p class="bill">{{ session.bill|rupiah }}</p>
+      <form method="post" action="{{ url_for('staff.session_close', session_id=session.id) }}" onsubmit="return confirm('Tutup sesi meja ini? Pastikan semua pesanan sudah lunas dan disajikan.');">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost btn-sm" type="submit" {{ 'disabled' if session.active_orders }}>Tutup sesi</button>
+      </form>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty card">Belum ada meja yang aktif. Sesi dibuka otomatis saat pelanggan memindai QR.</div>
+  {% endif %}
+</section>
+
+<section class="stack-lg">
+  <div class="section-head"><h2>Pesanan aktif</h2></div>
+  {% set counter = namespace(value=0) %}
+  {% for session in sessions %}
+    {% for order in orders_by_session.get(session.id, []) %}
+      {% set counter.value = counter.value + 1 %}
+      {% set pay = payments.get(order.id) %}
+      <article class="card order-card">
+        <div class="order-card-head">
+          <div>
+            <h3>{{ order.order_number }}</h3>
+            <p class="muted small">Meja {{ order.table_number }} · {{ order.created_at|datetime_id }}</p>
+          </div>
+          <div class="badge-row">
+            <span class="badge badge-{{ order.status|status_tone }}">{{ order.status|status_label }}</span>
+            <span class="badge badge-{{ 'warn' if not pay else pay.status|payment_tone }}">{{ 'Belum dibayar' if not pay else pay.status|payment_label }}</span>
+          </div>
+        </div>
+
+        <ul class="order-items">
+          {% for item in items_by_order.get(order.id, []) %}
+          <li>
+            <span class="qty">{{ item.quantity }}×</span>
+            <span class="grow">
+              {{ item.name }}
+              {% if item.options %}<span class="muted small">· {{ item.options }}</span>{% endif %}
+              {% if item.note %}<span class="muted small">· {{ item.note }}</span>{% endif %}
+            </span>
+            <span class="badge badge-{{ item.status|status_tone }}">{{ item.status|status_label }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+
+        <div class="order-card-totals">
+          <span class="muted small">Subtotal {{ order.subtotal|rupiah }} · PPN {{ order.tax|rupiah }} · Service {{ order.service_charge|rupiah }}</span>
+          <strong>{{ order.total_amount|rupiah }}</strong>
+        </div>
+
+        <div class="order-actions">
+          {% if order.status == 'PENDING' %}
+          <form method="post" action="{{ url_for('staff.order_confirm', order_id=order.id) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-primary btn-sm" type="submit">Konfirmasi</button>
+          </form>
+          {% endif %}
+
+          {% if order.status == 'READY' %}
+          <form method="post" action="{{ url_for('staff.order_serve', order_id=order.id) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-primary btn-sm" type="submit">Tandai disajikan</button>
+          </form>
+          {% endif %}
+
+          {% if not pay or pay.status != 'PAID' %}
+          <form class="inline-form" method="post" action="{{ url_for('staff.order_voucher', order_id=order.id) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="text" name="code" placeholder="Kode voucher" aria-label="Kode voucher">
+            <button class="btn btn-ghost btn-sm" type="submit">Terapkan</button>
+          </form>
+
+          <form class="inline-form" method="post" action="{{ url_for('staff.order_pay', order_id=order.id) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <select name="method" aria-label="Metode bayar">
+              {% for method in methods %}
+              <option value="{{ method }}" {{ 'selected' if (pay.method if pay else order.pay_method) == method }}>{{ method|method_label }}</option>
+              {% endfor %}
+            </select>
+            <input type="text" name="ref" placeholder="Ref. bayar" aria-label="Referensi pembayaran">
+            <button class="btn btn-primary btn-sm" type="submit">Bayar</button>
+          </form>
+          {% endif %}
+
+          {% if pay %}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('staff.order_receipt', order_id=order.id) }}">Struk</a>
+          {% endif %}
+
+          {% if order.status not in ['COMPLETED', 'CANCELLED'] and (not pay or pay.status != 'PAID') %}
+          <form class="inline-form" method="post" action="{{ url_for('staff.order_cancel', order_id=order.id) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="text" name="reason" placeholder="Alasan batal" required aria-label="Alasan batal">
+            <button class="btn btn-danger btn-sm" type="submit">Batalkan</button>
+          </form>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  {% endfor %}
+  {% if counter.value == 0 %}
+  <div class="empty card">Tidak ada pesanan aktif. Pesanan baru akan muncul otomatis di sini setelah pelanggan checkout.</div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block body_class %}customer{% endblock %}
+{% block body %}
+<div class="customer-shell">
+  <header class="customer-header">
+    <a class="brand" href="{{ url_for('customer.menu', token=table.qr_code) if g.session else url_for('customer.home') }}">
+      <span class="brand-mark">🍽️</span> Cavein
+    </a>
+    <span class="table-pill">Meja {{ table.number }}</span>
+  </header>
+
+  {% if g.session %}
+  <nav class="customer-nav">
+    <a class="{{ 'active' if request.endpoint == 'customer.menu' }}" href="{{ url_for('customer.menu', token=table.qr_code) }}">Menu</a>
+    <a class="{{ 'active' if request.endpoint == 'customer.cart' }}" href="{{ url_for('customer.cart', token=table.qr_code) }}">Keranjang</a>
+    <a class="{{ 'active' if request.endpoint in ['customer.orders_list', 'customer.order'] }}" href="{{ url_for('customer.orders_list', token=table.qr_code) }}">Pesanan</a>
+  </nav>
+  {% endif %}
+
+  <main class="customer-main">
+    {% include "_flash.html" %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="customer-footer">Cavein · pesan dari meja, tanpa instal aplikasi</footer>
+</div>
+{% endblock %}

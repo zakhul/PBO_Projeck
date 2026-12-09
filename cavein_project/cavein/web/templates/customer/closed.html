@@ -1,0 +1,9 @@
+{% extends "customer/base.html" %}
+{% block title %}Sesi meja ditutup · Cavein{% endblock %}
+{% block content %}
+<div class="empty card">
+  <strong>Sesi meja {{ table.number }} sudah ditutup.</strong>
+  <p class="muted">Kalau kamu masih di meja ini dan ingin memesan lagi, buka sesi baru dengan memindai ulang QR code di meja.</p>
+  <a class="btn btn-primary" href="{{ url_for('customer.scan', token=table.qr_code) }}">Buka sesi baru</a>
+</div>
+{% endblock %}
